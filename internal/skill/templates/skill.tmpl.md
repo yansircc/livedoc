@@ -5,6 +5,10 @@ description: This skill should be used when the user wants a self-contained HTML
 
 # llm-report-html
 
+Set `LLM_REPORT_SKILL` to the directory containing this `SKILL.md`, then
+prepend `$LLM_REPORT_SKILL/bin` to `PATH`. The published skill contains the
+compiled `llm-report-html` binary and does not depend on the generator checkout.
+
 Render typed JSON to a self-contained, optionally interactive HTML report.
 
 Rendered reports include:

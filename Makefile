@@ -1,4 +1,4 @@
-.PHONY: build template skill all install test diagram-check rendered-diagram-check reading-aids-check code-highlight-check math-check clean schema html
+.PHONY: build template package skill all install test diagram-check rendered-diagram-check reading-aids-check code-highlight-check math-check clean schema html
 
 BIN := bin/llm-report-html
 SCHEMA := internal/schema/schema.json
@@ -9,10 +9,13 @@ TEMPLATE_EMBED := internal/render/html/template.html
 TEMPLATE_ASSETS := internal/render/html/assets
 TEMPLATE_CATALOG := template/src/generated/catalog.js
 TEMPLATE_INPUTS := $(shell find template/src -type f ! -path 'template/src/generated/*') template/index.html template/package.json template/package-lock.json template/vite.config.js template/scripts/build-runtime.mjs
-SKILL_DIR := .claude/skills/llm-report-html
+SKILL_DIR := dist/skill
+SM ?= sm
+SM_REPO ?= $(HOME)/.sm
+SKILL_NAME := llm-report-html
 
-# Default: build binary AND populate skill folder.
-all: build skill
+# Default: build binary and the unpublished skill artifact.
+all: build package
 
 build: schema template-embed
 	CGO_ENABLED=0 go build -trimpath -o $(BIN) ./cmd/llm-report-html
@@ -38,11 +41,16 @@ $(TEMPLATE_CATALOG): $(SCHEMA) template/scripts/generate-catalog.mjs
 # Regenerate the skill folder from internal/skill/templates + schema + recipes.
 # Generated artifacts (SKILL.md, references/, assets/recipes/) are gitignored;
 # only the templates and skill-folder README/scripts are committed.
-skill: build
+package: build
 	$(BIN) skill --output-dir $(SKILL_DIR)
 	mkdir -p $(SKILL_DIR)/assets/recipes
 	cp recipes/*.json $(SKILL_DIR)/assets/recipes/
 	cp -R recipes/runtime $(SKILL_DIR)/assets/recipes/
+	mkdir -p $(SKILL_DIR)/bin
+	cp $(BIN) $(SKILL_DIR)/bin/
+
+skill: package
+	$(SM) publish --repo "$(SM_REPO)" --id "$(SKILL_NAME)" $(SKILL_DIR)
 
 install: build
 	cp $(BIN) ~/.local/bin/
