@@ -10,9 +10,6 @@ TEMPLATE_ASSETS := internal/render/html/assets
 TEMPLATE_CATALOG := template/src/generated/catalog.js
 TEMPLATE_INPUTS := $(shell find template/src -type f ! -path 'template/src/generated/*') template/index.html template/package.json template/package-lock.json template/vite.config.js template/scripts/build-runtime.mjs
 SKILL_DIR := dist/skill
-SM ?= sm
-SM_REPO ?= $(HOME)/.sm
-SKILL_NAME := llm-report-html
 
 # Default: build binary and the unpublished skill artifact.
 all: build package
@@ -50,7 +47,6 @@ package: build
 	cp $(BIN) $(SKILL_DIR)/bin/
 
 skill: package
-	$(SM) publish --repo "$(SM_REPO)" --id "$(SKILL_NAME)" $(SKILL_DIR)
 
 install: build
 	cp $(BIN) ~/.local/bin/
