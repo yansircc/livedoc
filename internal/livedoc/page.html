@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="{{language}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<meta name="generator" content="LiveDoc">
+<link rel="icon" href="data:,">
+<title>{{title}}</title>
+<style>{{css}}</style>
+</head>
+<body>
+<button type="button" class="source-open" aria-haspopup="dialog" hidden>{{source-label}}</button>
+<main>
+{{body}}</main>
+<dialog class="source-preview" aria-label="{{source-label}}">
+<header><a download="{{source-name}}">{{download-label}}</a><button type="button">{{close-label}}</button></header>
+<pre tabindex="0"></pre>
+</dialog>
+<script type="application/json" id="livedoc-source">{{source}}</script>
+{{program}}<script>{{reader}}</script>
+</body>
+</html>

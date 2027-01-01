@@ -1,0 +1,17 @@
+// Foundation, page chrome, then one partial per kind of content.
+@use 'theme';
+@use 'base';
+@use 'reading-aids';
+@use 'content/typography';
+@use 'content/list';
+@use 'content/table';
+@use 'content/definition';
+@use 'content/callout';
+@use 'content/diagram';
+@use 'content/image';
+@use 'content/live';
+@use 'content/math';
+@use 'content/fold';
+
+// Last: print overrides screen rules of equal specificity.
+@use 'print';

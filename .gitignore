@@ -1,10 +1,8 @@
 # ─── build artifacts ───────────────────────────────────────────────
 bin/
 dist/
-template/dist/
-template/node_modules/
-template/src/generated/
-internal/render/html/assets/
+web/node_modules/
+internal/livedoc/assets/
 
 # ─── per-developer agent state ─────────────────────────────────────
 .claude/
@@ -13,17 +11,9 @@ internal/render/html/assets/
 .cst/
 .codex/
 
-# ─── runtime / agent-generated reports at project root ─────────────
-/cf.html
-/cf.json
-/report.html
-/report.json
-
-# generic .html (cf.html, tax-vibe.html, mockup.html, …)
-# allow only the template entry/dist
+# ─── rendered pages ────────────────────────────────────────────────
 *.html
-!template/index.html
-!template/dist/index.html
+!internal/livedoc/page.html
 
 # ─── Go ────────────────────────────────────────────────────────────
 *.test

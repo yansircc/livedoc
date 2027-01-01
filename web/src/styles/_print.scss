@@ -1,0 +1,41 @@
+@use 'tokens' as *;
+
+// Dark variables are screen-only, so print inherits the light palette.
+// Everything that hides or clips on screen is undone here.
+@media print {
+  :root { color-scheme: light; }
+
+  body {
+    background: none;
+    padding: 0;
+    font-size: 11pt;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  main {
+    max-width: none;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+  }
+
+  .source-open, .source-preview { display: none; }
+
+  // Paper has no folds: closed ones print open, tabs one after another.
+  details { background: none; break-inside: auto; }
+  details::details-content { display: block; content-visibility: visible; height: auto; }
+  summary::after, .live-input input[type='range'] { display: none; }
+
+  // Nothing scrolls on paper: wrap and shrink instead of clipping.
+  details, .callout, .table-scroll, .diagram-block, .math-block, pre { overflow: visible; }
+  th, td { min-width: 0; padding: 6px 8px; }
+  table { font-size: 9.5pt; }
+  .diagram-block { padding: $sp-3; box-shadow: none; }
+  .diagram-block svg { min-width: 0; filter: none; }
+  pre, pre code.ch-chroma { white-space: pre-wrap; min-width: 0; }
+
+  h1, h2, h3, h4, summary, .callout-title, thead { break-after: avoid; }
+  tr, .callout, .diagram-block, figure { break-inside: avoid; }
+  thead { display: table-header-group; }
+}

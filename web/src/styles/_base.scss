@@ -1,0 +1,44 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+
+body {
+  @include font-stack;
+  font-size: $fs-base;
+  color: var(--md-charcoal);
+  background: var(--md-shell);
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+  padding: $sp-6 $sp-4;
+}
+
+main {
+  max-width: $content-max;
+  margin: 0 auto;
+  background: var(--md-paper);
+  padding: $sp-6 $sp-7;
+  border: 1px solid var(--md-slate-200);
+  border-radius: $r-sm;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+@media (max-width: $bp-narrow) {
+  body { padding: 0; }
+
+  main {
+    padding: $sp-7 $sp-4 $sp-5;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+a {
+  color: var(--md-pond);
+  text-decoration: none;
+  &:hover { text-decoration: underline; }
+  &:focus-visible { @include focus-ring; }
+}

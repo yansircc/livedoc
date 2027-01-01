@@ -1,0 +1,83 @@
+@use '../tokens' as *;
+@use '../mixins' as *;
+
+.live-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: $sp-4 $sp-5;
+  margin: $sp-5 0;
+  padding: $sp-4;
+  min-width: 0;
+  border: $bw solid var(--md-slate-200);
+  border-radius: $r-sm;
+  background: var(--md-surface);
+}
+
+.live-input {
+  display: block;
+  min-width: 0;
+
+  label { display: block; }
+}
+
+.live-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 500;
+  color: var(--md-slate-600);
+}
+
+.live-number {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.live-input input:where([type='text'], [type='number']), .live-input select {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: $fs-base; // below 16px, phones zoom in on focus
+  color: var(--md-ink);
+  background: var(--md-paper);
+  border: $bw solid var(--md-slate-300);
+  border-radius: $r-sm;
+
+  &:focus-visible { @include focus-ring; }
+  &[aria-invalid] { border-color: var(--md-danger); }
+  &:disabled { opacity: 1; }
+}
+
+.live-input input[type='range'] {
+  display: block;
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  accent-color: var(--md-pond);
+}
+
+.live-check {
+  display: flex;
+  align-items: center;
+  align-self: end;
+  gap: 10px;
+  min-height: 44px;
+
+  input { width: 20px; height: 20px; margin: 0; accent-color: var(--md-pond); }
+  .live-label { margin: 0; }
+}
+
+.live-hint {
+  @include label;
+  color: var(--md-danger);
+
+  &:empty { display: none; }
+}
+
+.live {
+  font-variant-numeric: tabular-nums;
+}

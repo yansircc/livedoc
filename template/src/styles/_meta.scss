@@ -1,7 +1,0 @@
-@use 'tokens' as *;
-@use 'mixins' as *;
-
-.report-meta {
-  @include label;
-  margin-bottom: $sp-6;
-}

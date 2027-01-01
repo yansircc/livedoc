@@ -1,84 +1,46 @@
-# llm-report-html — contributor guide
+# LiveDoc — contributor guide
 
-This repo produces a skill. `make` generates the deliverable in `dist/skill/` (gitignored); `cmd/`, `internal/`, `template/`, `recipes/`, `examples/` are its sources.
+One Markdown file in, one self-contained HTML file out. `make` builds the deliverable in `dist/skill/` (gitignored).
 
-For Agent usage, read `dist/skill/SKILL.md` after `make`. Install instructions live in `README.md` only.
+## One home per fact
 
-## Single source of truth
+| Fact | Home |
+| --- | --- |
+| What authors may write | `skill/SKILL.md`; its examples are compiled by the Go tests |
+| Live language: grammar | `web/src/live/parse.js` |
+| Live language: names, types, cost, tests | `web/src/live/compile.js` |
+| Live language: meaning of every operation, number format, input domain | `web/src/live/evaluate.js`, run both at render time and in the browser |
+| Mermaid subset | `web/src/diagram/mermaid.js`; layout in its sibling files |
+| Markdown extensions (`{{ }}`, `$`, CJK emphasis) | `internal/livedoc/syntax.go` |
+| Allowed HTML, tabs | `internal/livedoc/rawhtml.go` |
+| Page shell and source slot | `internal/livedoc/page.html`, `page.go` |
+| Browser behaviour | `web/src/reader.js` |
 
-| Fact | Canonical home | Generators |
-|---|---|---|
-| Surface catalog + per-surface schema | `internal/schema/manifest-src/surfaces/*.json` | `manifest.json`, `schema.json`, skill, CLI `schema --catalog`, generated HTML runtime catalog |
-| Cell / expression schema | `internal/schema/manifest-src/defs/cell*.json`, `expr.json` | `manifest.json`, `schema.json`, validators, skill |
-| Math rendering | `internal/render/html/math.go`, `template/scripts/build-runtime.mjs` | render-time TeX validation, native MathML output |
-| Operator module compiler, embed/restore, path rule | `internal/runtimejs/` | render/validate operator gate, `extract --with-runtime` |
-| Static vs bound text (trusted HTML or plain text) | `template/src/renderData.js` | every list/table/timeline/definition/faq encoder |
-| Mistake catalog | `internal/schema/manifest-src/base.json` `presentationNotes` | `manifest.json`, `schema.json`, skill `mistakes.md` |
-| Recipes | `recipes/*.json` (Go embed) + `recipes/runtime/*.mjs` | skill `assets/recipes/` (mirrored on `make skill`) |
-| Sample reports | `examples/*.json` | skill `assets/examples/`, `make examples` |
-| Skill framing / workflow | `internal/skill/templates/*.tmpl.md` | skill files |
+## Invariants
 
-Touch the canonical home, run `make`, all derived artifacts update.
+- The Markdown file is the only source. No configuration, side files, or structure in another format. JSON appears only as internal serialization and tool manifests.
+- The HTML body is complete without scripts. `reader.js` only adds what a reader's action needs.
+- There is one evaluator. Never compute or format a live value in Go or in `reader.js`.
+- A result is current or shown as “—”. An invalid input has no value, and neither has anything that depends on it.
+- Every problem has a source line, and a document with problems writes nothing. Content is never dropped silently.
+- Source text reaches the page only escaped. The page makes no network request.
 
 ## Build
 
 ```bash
-make             # generate schema, build binary, populate skill folder
-make schema      # regenerate internal/schema/schema.json from manifest
-make skill       # regenerate dist/skill
-make test        # Go tests, recipe validation, real-browser checks (needs Chrome, Node 22)
+make             # web assets, binary, dist/skill
+make test        # Go tests and the real-browser check (Chrome, Node 22)
 make examples    # render examples/ to dist/examples
-make blind-review A=<dir> B=<dir>   # shuffle two sets of renders for readers
-make clean       # remove build output
+make blind-review A=<dir> B=<dir>   # shuffle two sets of pages for readers
+make clean
 ```
 
-## When modifying the schema
+`web/scripts/build.mjs` writes `internal/livedoc/assets/`, which Go embeds; run `make` after changing anything in `web/`.
 
-1. Edit `internal/schema/manifest-src/`
-2. Run `make` to regenerate schema, rebuild binary, and regenerate skill
-3. Run `make test`; semantic validation failures must block render
+The render-time engine is goja, not V8. It accepts `\p{…}` in regular expressions but never matches it, so character classes are spelled out in `web/src/names.js`.
 
-## When modifying the renderer
+Dark styles go under `@media screen and (prefers-color-scheme: dark)`; print is always light.
 
-- HTML: `template/src/packs/core.js`, `template/src/encodings/`, `template/src/layouts.js`, and `template/src/styles/`. Run `make` to regenerate the schema-derived runtime catalog, build Vite, and re-embed.
-- Bound data must only reach the DOM through `setRich({ text })`. Never read `render.*` from a cell value.
-- Dark styles go under `@media screen and (prefers-color-scheme: dark)`; print is always light.
-- Interaction, layout, and print behaviour are covered by `template/scripts/check-interactions.mjs`.
+## Changing the live language
 
-## When adding a recipe
-
-1. Drop `recipes/<name>.json`
-2. If it uses computation, add pure operator modules under `recipes/runtime/` and list them in `runtime.operators`
-3. Add description in `recipes/recipes.go` `descriptions` map
-4. `make skill` mirrors it into the skill assets
-
-## When adding runtime computation
-
-Do not add a JSON DSL operator. Put report-specific logic in a JS module next to the report:
-
-```js
-export default defineOperator({
-  name: "tax2025",
-  args: ["number"],
-  returns: "number",
-  pure: true,
-  tests: [{ args: [1000], returns: 30 }],
-  run(income) { return income * 0.03 }
-})
-```
-
-The renderer validates contract, tests, type usage, and forbidden runtime APIs before inlining the module into the self-contained HTML.
-
-## When adding a surface type
-
-A bigger change. Touch:
-- `internal/schema/manifest-src/surfaces/<type>.json`: add one strict surface entry with metadata
-- `template/src/encodings/` or `template/src/layouts.js`: add encoding or layout dispatch
-- `template/src/styles/encodings/_<type>.scss` (or `layouts/`): visual treatment
-- `make` to rebuild and regenerate skill
-
-Schema validation catches shape errors. Semantic validation catches broken references and blocks render.
-
-## Math formulas
-
-Use `math` sections for display TeX and `\(...\)` for inline formulas in markdown-capable text fields. Do not support `$...$`; it collides with currency prose. KaTeX is render-time only: Go uses it to validate TeX and emit native MathML. The browser does not receive KaTeX CSS, fonts, or formula JS. Chemical notation is available through mhchem `\ce{...}` and physical units through `\pu{...}`.
+Add the operation to `evaluate.js`, its type rule to `compile.js`, a case to `TestValues` and `TestProblems`, and a line to `SKILL.md`. Keep programs total: no recursion, no loops, no access to the page.

@@ -1,0 +1,13 @@
+.math-block {
+  margin: 1.25rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+}
+
+math {
+  color: var(--md-ink);
+  font-size: 1em;
+
+  &[display='block'] { margin: 0.25rem 0; }
+}

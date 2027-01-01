@@ -1,0 +1,17 @@
+@use '../tokens' as *;
+
+ul, ol {
+  max-width: $measure;
+  padding-left: 1.6em;
+  margin-top: 0;
+  margin-bottom: $sp-4;
+
+  li { margin-bottom: 4px; }
+}
+
+// A task list shows boxes instead of bullets.
+li:has(> input[type='checkbox']:first-child) {
+  list-style: none;
+
+  > input { margin: 0 0.5em 0 -1.4em; }
+}

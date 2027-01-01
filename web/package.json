@@ -1,0 +1,16 @@
+{
+  "name": "livedoc-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0",
+    "sass": "^1.99.0"
+  },
+  "dependencies": {
+    "@dagrejs/dagre": "^3.0.0",
+    "katex": "^0.16.45"
+  }
+}

@@ -1,0 +1,24 @@
+@use '../tokens' as *;
+@use '../mixins' as *;
+
+.callout {
+  --tone: var(--md-pond);
+  --tint: var(--md-pond-50);
+  margin: 0 0 $sp-5;
+  padding: 12px 16px;
+  border-left: 3px solid var(--tone);
+  border-radius: $r-sm;
+  background: var(--tint);
+
+  > :last-child { margin-bottom: 0; }
+
+  &-title {
+    margin-bottom: 4px;
+    font-weight: 600;
+    color: var(--md-ink);
+  }
+
+  &.tip { --tone: var(--md-success); --tint: var(--md-success-50); }
+  &.warning { --tone: var(--md-warning); --tint: var(--md-warning-50); }
+  &.caution { --tone: var(--md-danger); --tint: var(--md-danger-50); }
+}

@@ -1,0 +1,96 @@
+@use '../tokens' as *;
+@use '../mixins' as *;
+
+details {
+  background: var(--md-surface);
+  border: $bw solid var(--md-slate-200);
+  border-radius: $r-sm;
+  margin-bottom: $sp-4;
+
+  > :nth-child(2) { margin-top: 14px; }
+  > :not(summary) { margin-left: 14px; margin-right: 14px; }
+}
+
+details[open] {
+  background: var(--md-paper);
+
+  > summary {
+    border-bottom: $bw solid var(--md-slate-200);
+
+    &::after { transform: rotate(135deg); }
+  }
+}
+
+summary {
+  font-size: $fs-small;
+  font-weight: 500;
+  cursor: pointer;
+  position: relative;
+  display: block;
+  padding: 8px 36px 8px 14px;
+  list-style: none;
+
+  &:hover { background: var(--md-hover); }
+  &:focus-visible { @include focus-ring; }
+  &::-webkit-details-marker { display: none; }
+
+  // Chevron: right when closed, down when open.
+  &::after {
+    content: '';
+    position: absolute;
+    right: 16px;
+    top: calc(50% - 3px);
+    width: 5px;
+    height: 5px;
+    border-top: 1px solid currentColor;
+    border-right: 1px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform 0.2s;
+    opacity: 0.5;
+  }
+}
+
+// Folds sharing a name are tabs: the same elements, laid out side by side.
+// Browsers that cannot do this keep an accordion that opens one at a time.
+@supports selector(::details-content) {
+  @media screen {
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: $sp-5;
+
+      > details {
+        display: contents;
+
+        > summary {
+          order: 0;
+          padding: 8px 14px;
+          font-size: 14px;
+          color: var(--md-slate-600);
+          border-bottom: 2px solid transparent;
+
+          &::after { display: none; }
+        }
+
+        &::details-content {
+          order: 1;
+          flex: 0 0 100%;
+          min-width: 0;
+          border-top: $bw solid var(--md-slate-200);
+          margin-top: -5px;
+        }
+
+        &:not([open])::details-content { display: none; }
+
+        &[open] > summary {
+          color: var(--md-ink);
+          font-weight: 600;
+          border-bottom-color: var(--md-pond);
+        }
+
+        > :not(summary) { margin-left: 0; margin-right: 0; }
+      }
+    }
+  }
+}
