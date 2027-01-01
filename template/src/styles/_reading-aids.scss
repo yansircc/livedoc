@@ -2,6 +2,7 @@
 @use 'mixins' as *;
 
 .source-json-link {
+  cursor: pointer;
   position: absolute;
   top: 8px;
   right: 8px;
@@ -66,5 +67,40 @@
   a:hover {
     color: var(--md-pond);
     text-decoration: underline;
+  }
+}
+
+.source-preview {
+  width: min(52rem, 94vw);
+  padding: 0;
+  background: var(--md-paper);
+  color: var(--md-charcoal);
+  border: 1px solid var(--md-slate-200);
+  border-radius: $r-sm;
+
+  &::backdrop { background: rgba(0, 0, 0, .45); }
+  form {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 16px;
+    border-bottom: 1px solid var(--md-slate-200);
+  }
+  button {
+    background: transparent;
+    border: none;
+    color: inherit;
+    font: inherit;
+    min-height: 44px;
+    cursor: pointer;
+  }
+  pre {
+    margin: 0;
+    padding: 14px;
+    max-height: 70vh;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: 14px/1.6 monospace;
   }
 }

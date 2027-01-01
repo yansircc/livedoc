@@ -69,7 +69,7 @@ llm-report-html extract calc.html --with-runtime -o project/   # report.json + o
 
 Plain `extract` prints a note on stderr when the report needs modules the JSON does not include; stdout is always pure JSON.
 
-The `JSON` button at the top right of a report downloads the same JSON, and says so when calculation modules are not included.
+The `JSON` button at the top right of a report previews the source in place and offers a download of the same JSON, and says so when calculation modules are not included.
 
 Full CLI: `llm-report-html -h`.
 

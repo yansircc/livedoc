@@ -200,6 +200,10 @@ await withBrowserPage(Object.values(pages)[0], async ({ send, sleep, events }) =
   const expected = join(outDir, 'expected.json')
   execFileSync(bin, ['extract', pages[dynamic], '-o', expected])
   await page.click(`document.querySelector('.source-json-link')`)
+  same('inline preview matches extracted UTF-8 source', await page.eval("document.querySelector('.source-preview[open] pre').textContent"), readFileSync(expected, 'utf8'))
+  await page.click(`document.querySelector('.source-preview a')`)
+  await page.click(`document.querySelector('.source-preview button')`)
+  check('dismiss preview', await page.eval("!document.querySelector('.source-preview').open"))
   const file = join(downloads, `${basename(pages[dynamic], '.html')}.json`)
   for (let i = 0; i < 60 && !existsSync(file); i++) await sleep(50)
   check('JSON button downloads the embedded source', existsSync(file) && readFileSync(file, 'utf8') === readFileSync(expected, 'utf8'))
@@ -231,7 +235,7 @@ await withBrowserPage(Object.values(pages)[0], async ({ send, sleep, events }) =
   for (const width of [375, 768]) {
     await page.open(layout, { width })
     check('page does not scroll sideways', await page.eval('document.documentElement.scrollWidth <= innerWidth'))
-    for (const selector of ['.table-scroll', '.diagram-block', 'pre']) {
+    for (const selector of ['.table-scroll', '.diagram-block', '#root pre']) {
       check(`${selector} scrolls inside itself`, await page.eval(`(() => {
         const n = document.querySelector('${selector}')
         return n.scrollWidth > n.clientWidth && ['auto', 'scroll'].includes(getComputedStyle(n).overflowX)

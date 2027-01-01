@@ -6,7 +6,14 @@
   <title>Report</title>
 </head>
 <body>
-  <a class="source-json-link" href="#report-data" download="__REPORT_JSON_NAME__">JSON</a>
+  <button type="button" class="source-json-link" aria-haspopup="dialog">JSON</button>
+  <dialog class="source-preview" aria-label="源 JSON">
+    <form method="dialog">
+      <a download="__REPORT_JSON_NAME__">下载 JSON</a>
+      <button>关闭</button>
+    </form>
+    <pre></pre>
+  </dialog>
   <main id="root"></main>
   <script type="application/json" id="report-data">__REPORT_DATA__</script>
   <script type="application/json" id="report-render-data">__REPORT_RENDER_DATA__</script>

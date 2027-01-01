@@ -20,7 +20,7 @@
     box-shadow: none;
   }
 
-  .source-json-link { display: none; }
+  .source-json-link, .source-preview { display: none; }
 
   // Every tab, one after another, under its own label.
   .tab-headers { display: none; }

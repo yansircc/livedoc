@@ -20,7 +20,7 @@ llm-report-html extract out.html -o doc.json                  # JSON only
 llm-report-html extract out.html --with-runtime -o project/   # plus operator modules
 ```
 
-The `JSON` button in the page downloads the same JSON for human readers. It never includes operator modules and says so when the report has any.
+The `JSON` button in the page previews the source in place and offers a download of the same JSON for human readers. It never includes operator modules and says so when the report has any.
 
 Plain `extract` prints a note on stderr when modules are missing from the JSON. Do not merge stderr into the output file.
 

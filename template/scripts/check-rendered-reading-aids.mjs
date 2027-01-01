@@ -12,7 +12,8 @@ try {
     const result = await send('Runtime.evaluate', {
       returnByValue: true,
       expression: `(() => {
-        const sourceLink = document.querySelector('.source-json-link')
+        document.querySelector('.source-json-link').click()
+        const sourceLink = document.querySelector('.source-preview[open] a')
         const keyword = document.querySelector('pre code.ch-chroma [class^="ch-k"]')
         const code = document.querySelector('pre code.ch-chroma')
         const keywordColor = keyword ? getComputedStyle(keyword).color : ''
