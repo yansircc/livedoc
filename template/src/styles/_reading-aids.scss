@@ -2,7 +2,7 @@
 @use 'mixins' as *;
 
 .source-json-link {
-  position: fixed;
+  position: absolute;
   top: 8px;
   right: 8px;
   z-index: 20;
@@ -10,18 +10,15 @@
   background: color-mix(in srgb, var(--md-paper) 88%, transparent);
   border: 1px solid var(--md-slate-200);
   border-radius: $r-sm;
-  opacity: 0.68;
   margin: 0;
   padding: 3px 6px;
-  @include code-font;
-  font-size: 10px;
-  line-height: 1.2;
+  font-size: $fs-tiny;
+  line-height: 1.4;
   text-decoration: none;
 
   &:hover,
   &:focus-visible {
     color: var(--md-pond);
-    opacity: 1;
   }
 }
 
@@ -36,8 +33,8 @@
 
   summary {
     color: var(--md-slate-600);
-    padding: 7px 12px;
-    font-size: 11px;
+    padding: 8px 14px;
+    font-size: $fs-tiny;
   }
 
   ol {
@@ -48,9 +45,9 @@
   }
 
   li {
-    color: var(--md-slate-500);
-    font-size: 12px;
-    line-height: 1.35;
+    color: var(--md-slate-600);
+    font-size: 14px;
+    line-height: 1.5;
   }
 
   .toc-h3 {

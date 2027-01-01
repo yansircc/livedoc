@@ -110,25 +110,30 @@ function evaluateExpr(expr) {
 export function setCell(name, value) {
   if (!cellSpecs[name]) throw new Error(`setCell requires an input cell: ${name}`)
   if (state[name] === value) return
+
+  // Recompute everything downstream exactly once in dependency order, then
+  // notify. Notifying mid-way would let a shared dependency change unnoticed.
+  const affected = downstream(name)
+  const before = new Map([...affected].map(cell => [cell, state[cell]]))
   state[name] = value
-  notify(name)
-  const seen = new Set()
-  function recurse(n) {
-    if (seen.has(n)) return
-    seen.add(n)
-    for (const d of dependents.get(n) || []) {
-      const prev = state[d]
-      const next = computeCell(d, new Set(), new Set())
-      if (prev !== next) notify(d)
-      recurse(d)
-    }
+  const settled = new Set(Object.keys(formulas).filter(cell => !affected.has(cell)))
+  for (const cell of affected) computeCell(cell, settled)
+
+  const changed = [name, ...[...affected].filter(cell => before.get(cell) !== state[cell])]
+  const pending = new Map()
+  for (const cell of changed) {
+    for (const fn of subscribers.get(cell) || []) pending.set(fn, cell)
   }
-  recurse(name)
+  for (const [fn, cell] of pending) fn(state[cell])
 }
 
-function notify(name) {
-  const subs = subscribers.get(name)
-  if (subs) for (const fn of subs) fn(state[name])
+function downstream(name, out = new Set()) {
+  for (const dependent of dependents.get(name) || []) {
+    if (out.has(dependent)) continue
+    out.add(dependent)
+    downstream(dependent, out)
+  }
+  return out
 }
 
 export function subscribe(name, fn) {

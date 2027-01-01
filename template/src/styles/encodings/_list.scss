@@ -1,7 +1,8 @@
 @use '../tokens' as *;
 
 ul, ol {
-  padding-left: 20px;
+  max-width: $measure;
+  padding-left: 1.6em;
   margin-top: 0;
   margin-bottom: $sp-4;
 

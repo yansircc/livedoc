@@ -1,67 +1,46 @@
-import { el, formatValue, text } from '../dom.js'
-import { renderItems, renderRowsHTML, setTrustedHTML, setTrustedHTMLString } from '../renderData.js'
+import { el, emptyNode, formatValue, text } from '../dom.js'
+import { pairItems, setRich, tableColumns, tableRows } from '../renderData.js'
 
 export function createDataEncodings({ reactive }) {
   const { isBinding, subscribe } = reactive
   return {
     table: section => {
-      const table = el('table')
-      if (section.columns) {
-        const thead = el('thead')
-        const tr = el('tr')
-        for (const column of section.columns) tr.appendChild(el('th', {}, [text(column)]))
-        thead.appendChild(tr)
-        table.appendChild(thead)
+      const columns = tableColumns(section)
+      const rows = tableRows(section)
+      const head = el('tr', {}, columns.map(column => el('th', { scope: 'col' }, [text(column)])))
+      const body = el('tbody', {}, rows.map(row => el('tr', {}, row.map(cell => richNode('td', cell)))))
+      if (rows.length === 0) {
+        body.appendChild(el('tr', {}, [el('td', { colspan: Math.max(columns.length, 1) }, [emptyNode()])]))
       }
-      const tbody = el('tbody')
-      for (const row of renderRowsHTML(section)) {
-        const tr = el('tr')
-        for (const cell of row) {
-          const td = document.createElement('td')
-          setTrustedHTMLString(td, cell)
-          tr.appendChild(td)
-        }
-        tbody.appendChild(tr)
-      }
-      table.appendChild(tbody)
-      return table
+      const table = el('table', {}, [el('thead', {}, [head]), body])
+      return el('div', { class: 'table-scroll', tabindex: '0', role: 'region', 'aria-label': '表格，可横向滚动' }, [table])
     },
 
     timeline: section => {
-      const list = el('ul', { class: 'timeline' })
-      for (const item of renderItems(section)) {
-        const li = document.createElement('li')
-        li.appendChild(el('span', { class: 'date' }, [text(item.date || '')]))
-        const body = document.createElement('span')
-        setTrustedHTML(body, item, 'textHtml')
-        li.appendChild(body)
-        list.appendChild(li)
-      }
-      return list
+      const items = pairItems(section, 'date', 'text', 'textHtml')
+      if (items.length === 0) return emptyNode()
+      return el('ul', { class: 'timeline' }, items.map(({ label, body }) => el('li', {}, [
+        el('span', { class: 'date' }, [text(label)]),
+        richNode('span', body),
+      ])))
     },
 
     definition: section => {
-      const list = el('dl', { class: 'report-dl' })
-      for (const item of renderItems(section)) {
-        list.appendChild(el('dt', {}, [text(item.term || '')]))
-        const definition = document.createElement('dd')
-        setTrustedHTML(definition, item, 'defHtml')
-        list.appendChild(definition)
-      }
-      return list
+      const items = pairItems(section, 'term', 'def', 'defHtml')
+      if (items.length === 0) return emptyNode()
+      return el('dl', { class: 'report-dl' }, items.flatMap(({ label, body }) => [
+        el('dt', {}, [text(label)]),
+        richNode('dd', body),
+      ]))
     },
 
     faq: section => {
-      const wrap = el('div', { class: 'faq' })
-      for (const item of renderItems(section)) {
-        const details = el('details')
-        details.appendChild(el('summary', {}, [text('Q: ' + (item.q || ''))]))
-        const answer = document.createElement('div')
-        setTrustedHTML(answer, item, 'aHtml')
-        details.appendChild(answer)
-        wrap.appendChild(details)
-      }
-      return wrap
+      const items = pairItems(section, 'q', 'a', 'aHtml')
+      if (items.length === 0) return emptyNode()
+      return el('div', { class: 'faq' }, items.map(({ label, body }) => el('details', {}, [
+        el('summary', {}, [text('Q: ' + label)]),
+        richNode('div', body),
+      ])))
     },
 
     stat: section => {
@@ -75,4 +54,10 @@ export function createDataEncodings({ reactive }) {
       return wrap
     },
   }
+}
+
+function richNode(tag, rich) {
+  const node = document.createElement(tag)
+  setRich(node, rich)
+  return node
 }

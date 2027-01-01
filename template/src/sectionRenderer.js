@@ -2,6 +2,7 @@ import { el, errorNode, text } from './dom.js'
 
 const SELF_REACTIVE = new Set(['input'])
 const TEMPLATE_RE = /\{\$bind:(\w+)\}/g
+const HTML_KEY_RE = /^html$|Html$/
 
 export function createSectionRenderer({ catalog, encodings, createLayouts, reactive }) {
   const { getCell, subscribe } = reactive
@@ -42,16 +43,18 @@ export function createSectionRenderer({ catalog, encodings, createLayouts, react
 
   function renderInner(section, entry, fn) {
     if (entry.kind !== 'encoding' || SELF_REACTIVE.has(section.type)) {
-      return invoke(fn, section)
+      return safeInvoke(fn, section)
     }
 
     const refs = collectAllRefs(section)
-    if (refs.size === 0) return invoke(fn, section)
+    if (refs.size === 0) return safeInvoke(fn, section)
 
     const wrap = el('div', { class: 'reactive-section' })
     wrap.style.display = 'contents'
     const update = () => {
-      const next = invoke(fn, resolveAllBindings(section))
+      const next = safeInvoke(fn, resolveAllBindings(section))
+      fillTextPlaceholders(next)
+      carryOpenDetails(wrap, next)
       wrap.replaceChildren(next)
     }
     refs.forEach(name => subscribe(name, update))
@@ -78,20 +81,11 @@ export function createSectionRenderer({ catalog, encodings, createLayouts, react
     return wrap
   }
 
-  function invoke(fn, section) {
-    const node = safeInvoke(fn, section)
-    bindTextPlaceholders(node)
-    return node
-  }
-
-  function bindTextPlaceholders(root) {
-    if (!root || typeof root.querySelectorAll !== 'function') return
+  // Placeholders come from {$bind:x} in the section's own text, so their cells
+  // are already in its refs and every change re-renders them. No subscription.
+  function fillTextPlaceholders(root) {
     for (const node of root.querySelectorAll('[data-bind-text]')) {
-      const name = node.getAttribute('data-bind-text')
-      if (!name) continue
-      subscribe(name, value => {
-        node.textContent = value == null ? '' : String(value)
-      })
+      node.textContent = displayText(getCell(node.getAttribute('data-bind-text')))
     }
   }
 
@@ -105,10 +99,9 @@ export function createSectionRenderer({ catalog, encodings, createLayouts, react
       return out
     }
     if (typeof node === 'string') {
-      return node.replace(TEMPLATE_RE, (_, name) => {
-        const value = getCell(name)
-        return value == null ? '' : String(value)
-      })
+      // Precompiled HTML (e.g. highlighted code) may still hold a token.
+      const encode = HTML_KEY_RE.test(parentKey) ? escapeHTML : value => value
+      return node.replace(TEMPLATE_RE, (_, name) => encode(displayText(getCell(name))))
     }
     return node
   }
@@ -140,6 +133,23 @@ function collectAllRefs(node, refs = new Set(), parentKey = '') {
     while ((match = TEMPLATE_RE.exec(node)) !== null) refs.add(match[1])
   }
   return refs
+}
+
+function displayText(value) {
+  return value == null ? '' : String(value)
+}
+
+function escapeHTML(value) {
+  return value.replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`)
+}
+
+// Re-rendering replaces nodes; what the reader had unfolded stays unfolded.
+function carryOpenDetails(previous, next) {
+  const key = details => details.querySelector('summary')?.textContent
+  const open = new Set([...previous.querySelectorAll('details[open]')].map(key))
+  for (const details of next.querySelectorAll('details')) {
+    if (open.has(key(details))) details.open = true
+  }
 }
 
 function safeInvoke(fn, section) {

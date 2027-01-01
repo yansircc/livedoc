@@ -24,8 +24,7 @@
     padding: 10px 14px;
     cursor: pointer;
     list-style: none;
-    @include code-font;
-    font-size: 12px;
+    font-size: $fs-small;
     font-weight: 500;
     color: var(--md-slate-700);
     display: flex;
@@ -63,6 +62,7 @@
       padding: 10px 14px 14px;
       font-size: $fs-small;
       color: var(--md-charcoal);
+      max-width: $measure;
     }
 
     > *:not(summary) > :first-child { margin-top: 0; }

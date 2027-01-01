@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
@@ -46,23 +46,18 @@ for (const [name, entry] of packs) {
 
 copyKaTeXRenderer()
 
-writeFileSync(join(dist, 'index.html'), `<!doctype html>
-<html lang="zh">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Report</title>
-  <style>__REPORT_CSS__</style>
-</head>
-<body>
-  <a class="source-json-link" href="__REPORT_JSON_HREF__" target="_blank" rel="noopener">JSON</a>
-  <main id="root"></main>
-  <script type="application/json" id="report-data">__REPORT_DATA__</script>
-  <script type="application/json" id="report-render-data">__REPORT_RENDER_DATA__</script>
-__REPORT_RUNTIME__
-</body>
-</html>
-`)
+// The shell is index.html with the dev entry swapped for the render-time slots.
+const shell = readFileSync(join(root, 'index.html'), 'utf8')
+writeFileSync(join(dist, 'index.html'), replaceOnce(
+  replaceOnce(shell, '</head>', '  <style>__REPORT_CSS__</style>\n</head>'),
+  '  <script type="module" src="/src/packs/core.js"></script>',
+  '__REPORT_RUNTIME__',
+))
+
+function replaceOnce(source, search, replacement) {
+  if (source.split(search).length !== 2) throw new Error(`index.html must contain exactly one ${search}`)
+  return source.replace(search, () => replacement)
+}
 
 function copyFirst(dir, suffix, target) {
   const found = findFiles(dir).filter(path => path.endsWith(suffix)).sort()

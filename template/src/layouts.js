@@ -12,24 +12,19 @@ export function createLayouts(renderSection) {
     },
 
     tabs: section => {
-      const wrap = el('div', { class: 'tabs' })
       const headers = el('div', { class: 'tab-headers' })
       const panels = el('div', { class: 'tab-panels' })
       ;(section.items || []).forEach((item, index) => {
-        const button = el('button', { class: 'tab-header' + (index === 0 ? ' active' : '') }, [text(item.label || `Tab ${index + 1}`)])
-        const panel = el('div', { class: 'tab-panel' + (index === 0 ? ' active' : '') })
+        const label = item.label || `Tab ${index + 1}`
+        const panel = el('div', { class: 'tab-panel', 'data-label': label })
         appendSections(panel, item.sections, renderSection)
-        button.onclick = () => {
-          for (const header of headers.children) header.classList.remove('active')
-          for (const childPanel of panels.children) childPanel.classList.remove('active')
-          button.classList.add('active')
-          panel.classList.add('active')
-        }
+        const button = el('button', { class: 'tab-header', type: 'button' }, [text(label)])
+        button.onclick = () => activateTab(panel)
         headers.appendChild(button)
         panels.appendChild(panel)
       })
-      wrap.appendChild(headers)
-      wrap.appendChild(panels)
+      const wrap = el('div', { class: 'tabs' }, [headers, panels])
+      if (panels.firstElementChild) activateTab(panels.firstElementChild)
       return wrap
     },
 
@@ -53,6 +48,25 @@ export function createLayouts(renderSection) {
       return aside
     },
   }
+}
+
+// Make a node visible by opening every fold and tab around it.
+export function revealNode(node) {
+  for (let parent = node; parent; parent = parent.parentElement) {
+    if (parent.tagName === 'DETAILS') parent.open = true
+    else if (parent.classList.contains('tab-panel')) activateTab(parent)
+  }
+}
+
+function activateTab(panel) {
+  const panels = panel.parentElement
+  const headers = panels.previousElementSibling
+  ;[...panels.children].forEach((candidate, index) => {
+    const active = candidate === panel
+    candidate.classList.toggle('active', active)
+    headers.children[index].classList.toggle('active', active)
+    headers.children[index].setAttribute('aria-pressed', String(active))
+  })
 }
 
 function appendSections(parent, sections = [], renderSection) {

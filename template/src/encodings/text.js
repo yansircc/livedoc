@@ -1,5 +1,5 @@
-import { el, slug, text } from '../dom.js'
-import { renderChildren, renderItems, setTrustedHTML, trustedHTMLBlock } from '../renderData.js'
+import { el, emptyNode, slug, text } from '../dom.js'
+import { listItems, setRich, setTrustedHTML, trustedHTMLBlock } from '../renderData.js'
 
 export function createTextEncodings() {
   return {
@@ -36,10 +36,8 @@ export function createTextEncodings() {
     divider: () => el('hr'),
 
     list: section => {
-      const tag = section.ordered ? 'ol' : 'ul'
-      const list = el(tag)
-      for (const item of renderItems(section)) list.appendChild(renderListItem(item, section.ordered))
-      return list
+      const items = listItems(section)
+      return items.length === 0 ? emptyNode() : renderList(items, section.ordered ? 'ol' : 'ul')
     },
 
     callout: section => {
@@ -51,19 +49,11 @@ export function createTextEncodings() {
   }
 }
 
-function renderListItem(item, ordered) {
-  const li = document.createElement('li')
-  if (!item || typeof item !== 'object') {
-    li.textContent = String(item ?? '')
+function renderList(items, tag) {
+  return el(tag, {}, items.map(({ body, children }) => {
+    const li = document.createElement('li')
+    setRich(li, body)
+    if (children.length > 0) li.appendChild(renderList(children, tag))
     return li
-  }
-  setTrustedHTML(li, item, 'html')
-  const children = renderChildren(item)
-  if (children.length > 0) {
-    const tag = ordered ? 'ol' : 'ul'
-    const nested = el(tag)
-    for (const child of children) nested.appendChild(renderListItem(child, ordered))
-    li.appendChild(nested)
-  }
-  return li
+  }))
 }

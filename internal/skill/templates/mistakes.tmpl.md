@@ -15,13 +15,16 @@ These are valid-against-schema-but-broken patterns that this tool deliberately c
 
 Reports embed feature-selected runtime packs, CSS, render data, and the source JSON slot. **Do not read the rendered HTML with `Read` / `cat` / `head`**; use `extract`.
 
-To recover the source JSON from a rendered file:
 ```bash
-llm-report-html extract out.html -o doc.json
+llm-report-html extract out.html -o doc.json                  # JSON only
+llm-report-html extract out.html --with-runtime -o project/   # plus operator modules
 ```
-This pulls only the source JSON slot — runtime packs stay unread.
 
-The rendered HTML also has a small top-right `JSON` link to the sibling source file. That is for human inspection, not for agent editing.
+The `JSON` button in the page downloads the same JSON for human readers. It never includes operator modules and says so when the report has any.
+
+Plain `extract` prints a note on stderr when modules are missing from the JSON. Do not merge stderr into the output file.
+
+Reports rendered before v0.13 have no module record: plain `extract` works, `--with-runtime` refuses if the report uses modules.
 
 ### Editing the rendered HTML directly
 
@@ -92,6 +95,7 @@ These block both `validate` and `render`.
 
 - **undeclared-cell** — `{$bind:X}` or `input.bind` references a cell that doesn't exist in `cells`
 - **input-bind-kind** — `input.bind` references a computed cell; inputs can only write to an input cell
+- **array-bind-type** — an array field is bound to a cell whose type is not `array`
 - **cycle** — computed cell A depends on B which depends on A (renderer can't break the loop)
 - **undeclared-node** — `diagram.flow` / `diagram.state` references a node id not declared in the corresponding node array
 

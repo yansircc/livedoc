@@ -99,7 +99,6 @@ export function stateToScene(layout, palette = DEFAULT_PALETTE) {
     width: layout.width,
     height: layout.height,
     viewBox: `0 0 ${layout.width} ${layout.height}`,
-    style: 'max-width: 100%;',
     role: 'graphics-document document',
     'aria-roledescription': 'state diagram',
   }, [

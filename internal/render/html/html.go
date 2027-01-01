@@ -10,11 +10,14 @@ import (
 	"bytes"
 	"embed"
 	"encoding/json"
-	"errors"
+	"fmt"
 	stdhtml "html"
+	"regexp"
 	"strings"
 
 	_ "embed"
+
+	"github.com/yansir/llm-report-html/internal/runtimejs"
 )
 
 //go:embed template.html
@@ -23,46 +26,41 @@ var templateHTML string
 //go:embed assets/*
 var runtimeAssets embed.FS
 
-const marker = "__REPORT_DATA__"
-const renderMarker = "__REPORT_RENDER_DATA__"
-const sourceHrefMarker = "__REPORT_JSON_HREF__"
-const cssMarker = "__REPORT_CSS__"
-const runtimeMarker = "__REPORT_RUNTIME__"
+const (
+	dataMarker    = "__REPORT_DATA__"
+	renderMarker  = "__REPORT_RENDER_DATA__"
+	nameMarker    = "__REPORT_JSON_NAME__"
+	cssMarker     = "__REPORT_CSS__"
+	runtimeMarker = "__REPORT_RUNTIME__"
+)
+
+// Slot ids are the contract between rendered HTML and `extract`.
+const (
+	DataSlotID      = "report-data"
+	ModulesSlotID   = "report-modules"
+	OperatorsSlotID = "report-operators"
+)
 
 type Options struct {
-	SourceHref     string
-	OperatorScript string
+	// SourceName is the file name offered when a reader downloads the JSON.
+	SourceName string
+	Operators  runtimejs.Bundle
 }
 
 func Render(rawDocJSON []byte) (string, error) {
-	return RenderWithSourceHref(rawDocJSON, "report.json")
-}
-
-func RenderWithSourceHref(rawDocJSON []byte, sourceHref string) (string, error) {
-	return RenderWithOptions(rawDocJSON, Options{SourceHref: sourceHref})
+	return RenderWithOptions(rawDocJSON, Options{})
 }
 
 func RenderWithOptions(rawDocJSON []byte, opts Options) (string, error) {
-	if !strings.Contains(templateHTML, marker) {
-		return "", errors.New("template marker missing — rebuild template")
+	for _, marker := range []string{dataMarker, renderMarker, nameMarker, cssMarker, runtimeMarker} {
+		if !strings.Contains(templateHTML, marker) {
+			return "", fmt.Errorf("template marker %s missing — rebuild template", marker)
+		}
 	}
-	if !strings.Contains(templateHTML, renderMarker) {
-		return "", errors.New("render-data template marker missing — rebuild template")
-	}
-	if !strings.Contains(templateHTML, sourceHrefMarker) {
-		return "", errors.New("source-json href template marker missing — rebuild template")
-	}
-	if !strings.Contains(templateHTML, cssMarker) {
-		return "", errors.New("css template marker missing — rebuild template")
-	}
-	if !strings.Contains(templateHTML, runtimeMarker) {
-		return "", errors.New("runtime template marker missing — rebuild template")
-	}
-	if opts.SourceHref == "" {
-		opts.SourceHref = "report.json"
+	if opts.SourceName == "" {
+		opts.SourceName = "report.json"
 	}
 
-	source := compactJSON(rawDocJSON)
 	renderData, err := PrepareRenderData(rawDocJSON)
 	if err != nil {
 		return "", err
@@ -71,20 +69,23 @@ func RenderWithOptions(rawDocJSON []byte, opts Options) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	css, scripts, err := runtimeFor(features, opts.OperatorScript)
+	css, scripts, err := runtimeFor(features, opts.Operators)
 	if err != nil {
 		return "", err
 	}
 
-	out := strings.Replace(templateHTML, marker, escapeForScriptTag(source), 1)
-	out = strings.Replace(out, renderMarker, escapeForScriptTag(renderData), 1)
-	out = strings.Replace(out, sourceHrefMarker, stdhtml.EscapeString(opts.SourceHref), 1)
-	out = strings.Replace(out, cssMarker, css, 1)
-	out = strings.Replace(out, runtimeMarker, scripts, 1)
-	return out, nil
+	// One pass over the template: report content that happens to contain a
+	// marker string is never substituted again.
+	return strings.NewReplacer(
+		dataMarker, escapeJSONForScript(compactJSON(rawDocJSON)),
+		renderMarker, escapeJSONForScript(renderData),
+		nameMarker, stdhtml.EscapeString(opts.SourceName),
+		cssMarker, css,
+		runtimeMarker, scripts,
+	).Replace(templateHTML), nil
 }
 
-func runtimeFor(features Features, operatorScript string) (string, string, error) {
+func runtimeFor(features Features, operators runtimejs.Bundle) (string, string, error) {
 	css, err := readAsset("assets/core.css")
 	if err != nil {
 		return "", "", err
@@ -110,10 +111,14 @@ func runtimeFor(features Features, operatorScript string) (string, string, error
 	packs = append(packs, "core")
 
 	var scripts strings.Builder
-	if strings.TrimSpace(operatorScript) != "" {
-		scripts.WriteString("  <script>")
-		scripts.WriteString(escapeForScriptTag([]byte(operatorScript)))
-		scripts.WriteString("</script>\n")
+	if len(operators.Modules) > 0 {
+		records, err := json.Marshal(operators.Modules)
+		if err != nil {
+			return "", "", err
+		}
+		fmt.Fprintf(&scripts, "  <script type=\"application/json\" id=\"%s\">%s</script>\n", ModulesSlotID, records)
+		// Verbatim: module records are byte offsets into this element.
+		fmt.Fprintf(&scripts, "  <script id=\"%s\">%s</script>\n", OperatorsSlotID, operators.Script)
 	}
 	for _, pack := range packs {
 		js, err := readAsset("assets/" + pack + ".js")
@@ -161,9 +166,10 @@ func compactJSON(raw []byte) []byte {
 	return buf.Bytes()
 }
 
-func escapeForScriptTag(b []byte) string {
-	s := string(b)
-	s = strings.ReplaceAll(s, "</script", `<\/script`)
-	s = strings.ReplaceAll(s, "<!--", `<\!--`)
-	return s
+var scriptBreakRE = regexp.MustCompile(`<(/?[sS][cC][rR][iI][pP][tT]|!--)`)
+
+// escapeJSONForScript keeps JSON valid inside <script>: "<" can only occur in
+// JSON strings, where \u003c is the same character.
+func escapeJSONForScript(b []byte) string {
+	return scriptBreakRE.ReplaceAllString(string(b), `\u003c$1`)
 }

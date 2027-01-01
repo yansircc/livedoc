@@ -9,17 +9,12 @@
   margin-bottom: $sp-5;
 
   &-title {
-    @include code-font;
-    font-size: 10px;
+    @include label;
     font-weight: 600;
-    text-transform: uppercase;
-    color: var(--md-slate-500);
     margin-bottom: 8px;
-    letter-spacing: 0.05em;
   }
 
   p {
     font-size: $fs-small;
-    margin: 0;
   }
 }

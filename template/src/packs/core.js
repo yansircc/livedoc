@@ -2,8 +2,10 @@ import '../styles/main.scss'
 import { CATALOG } from '../generated/catalog.js'
 import { createDiagramPalette } from '../diagramPalette.js'
 import { createEncodings } from '../encodings.js'
-import { createLayouts } from '../layouts.js'
+import { createLayouts, revealNode } from '../layouts.js'
+import { installPrintExpansion } from '../printing.js'
 import { createSectionRenderer } from '../sectionRenderer.js'
+import { installSourceDownload } from '../sourceDownload.js'
 
 const root = document.getElementById('root')
 const data = readReportData(document.getElementById('report-render-data'))
@@ -28,6 +30,9 @@ const { renderDocument } = createSectionRenderer({
 
 renderDocument(data, root)
 installTOC(root)
+installAnchors()
+installPrintExpansion(root)
+installSourceDownload(document.querySelector('.source-json-link'), document.getElementById('report-data'), data)
 
 function readReportData(node) {
   try {
@@ -71,8 +76,7 @@ function installTOC(host) {
     }
     ensureHeadingIDs(headings)
     if (!nav) {
-      nav = document.createElement('nav')
-      nav.className = 'report-toc'
+      nav = createTOC()
       insertTOC(host, nav)
     }
     renderTOC(nav, headings)
@@ -92,24 +96,53 @@ function insertTOC(host, nav) {
   else host.prepend(nav)
 }
 
-function renderTOC(nav, headings) {
-  nav.replaceChildren()
-  const details = document.createElement('details')
-  details.open = true
+function createTOC() {
+  const nav = document.createElement('nav')
+  nav.className = 'report-toc'
+  nav.setAttribute('aria-label', '目录')
+  const details = document.createElement('details') // folded: the report starts with its content
   const summary = document.createElement('summary')
   summary.textContent = '目录'
-  const list = document.createElement('ol')
-  for (const heading of headings) {
+  details.append(summary, document.createElement('ol'))
+  nav.appendChild(details)
+  return nav
+}
+
+function renderTOC(nav, headings) {
+  nav.querySelector('ol').replaceChildren(...headings.map(heading => {
     const item = document.createElement('li')
     item.className = `toc-${heading.tagName.toLowerCase()}`
     const link = document.createElement('a')
     link.href = `#${heading.id}`
     link.textContent = heading.textContent || heading.id
     item.appendChild(link)
-    list.appendChild(item)
+    return item
+  }))
+}
+
+// Every in-page link, and the address the report was opened with, must land on
+// a visible target even when it sits inside a closed fold or an inactive tab.
+function installAnchors() {
+  const target = hash => {
+    try {
+      return document.getElementById(decodeURIComponent(hash.slice(1)))
+    } catch {
+      return null
+    }
   }
-  details.append(summary, list)
-  nav.appendChild(details)
+  const reveal = hash => {
+    const node = hash.length > 1 ? target(hash) : null
+    if (!node) return
+    revealNode(node)
+    node.scrollIntoView()
+  }
+  document.addEventListener('click', event => {
+    const link = event.target.closest?.('a[href^="#"]')
+    const node = link && target(link.getAttribute('href'))
+    if (node) revealNode(node) // the browser scrolls afterwards
+  })
+  window.addEventListener('hashchange', () => reveal(location.hash))
+  reveal(location.hash)
 }
 
 function ensureHeadingIDs(headings) {

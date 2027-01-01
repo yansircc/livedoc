@@ -36,8 +36,12 @@ func PrepareRenderData(rawDocJSON []byte) ([]byte, error) {
 		return nil, fmt.Errorf("prepare render data: %w", err)
 	}
 	ctx := &renderContext{}
-	if err := ctx.enrichNode(root); err != nil {
-		return nil, fmt.Errorf("prepare render data: %w", err)
+	// Only sections carry renderable text. Cell values are data, even when they
+	// happen to be shaped like a section.
+	if doc, ok := root.(map[string]any); ok {
+		if err := ctx.enrichNode(doc["sections"]); err != nil {
+			return nil, fmt.Errorf("prepare render data: %w", err)
+		}
 	}
 	out, err := json.Marshal(root)
 	if err != nil {
@@ -191,7 +195,11 @@ func (ctx *renderContext) enrichTableRows(rows []any) ([]any, error) {
 		}
 		next := make([]any, 0, len(cells))
 		for _, cell := range cells {
-			html, err := ctx.markdownInline(fmt.Sprint(cell))
+			text := ""
+			if cell != nil {
+				text = fmt.Sprint(cell)
+			}
+			html, err := ctx.markdownInline(text)
 			if err != nil {
 				return nil, err
 			}

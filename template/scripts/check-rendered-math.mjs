@@ -30,7 +30,7 @@ try {
       })()`,
     })
     return result.result.value
-  }, { portBase: 9950 })
+  })
 
   const failures = []
   if (size > 100000) failures.push(`math smoke HTML should stay below 100KB, got ${size}`)

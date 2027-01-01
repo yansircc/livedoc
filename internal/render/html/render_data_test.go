@@ -110,12 +110,12 @@ func TestPrepareRenderDataRejectsInvalidMath(t *testing.T) {
 
 func TestRenderKeepsExtractableSourceDataSeparateFromRenderData(t *testing.T) {
 	raw := []byte(`{"sections":[{"type":"paragraph","text":"**hi**"}]}`)
-	out, err := RenderWithSourceHref(raw, "custom-report.json")
+	out, err := RenderWithOptions(raw, Options{SourceName: `custom "report".json`})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, `class="source-json-link" href="custom-report.json" target="_blank"`) {
-		t.Fatalf("expected source JSON link, got %q", out)
+	if !strings.Contains(out, `download="custom &#34;report&#34;.json"`) {
+		t.Fatalf("expected source JSON download, got %q", out)
 	}
 	if strings.Contains(out, `source-json-control`) || strings.Contains(out, `<details class="source-json"`) {
 		t.Fatalf("source JSON popup controls must not be rendered, got %q", out)
@@ -131,8 +131,50 @@ func TestRenderKeepsExtractableSourceDataSeparateFromRenderData(t *testing.T) {
 	}
 }
 
+func TestRenderDataLeavesCellValuesAlone(t *testing.T) {
+	raw := []byte(`{
+		"cells":{"x":{"kind":"computed","type":"array","expr":{"value":[{"type":"paragraph","text":"a"}]}}},
+		"sections":[{"type":"list","items":{"$bind":"x"}},{"type":"table","columns":["a"],"rows":[[null]]}]
+	}`)
+	renderData, err := PrepareRenderData(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(renderData, &doc); err != nil {
+		t.Fatal(err)
+	}
+	if cells, _ := json.Marshal(doc["cells"]); strings.Contains(string(cells), "render") {
+		t.Fatalf("cell data was treated as a section: %s", cells)
+	}
+	table := doc["sections"].([]any)[1].(map[string]any)["render"].(map[string]any)
+	if got, _ := json.Marshal(table["rowsHtml"]); string(got) != `[[""]]` {
+		t.Fatalf("null cell must render blank, got %s", got)
+	}
+}
+
+func TestRenderEmbedsHostileTextWithoutChangingIt(t *testing.T) {
+	text := `</SCRIPT><script><!-- __REPORT_RENDER_DATA__ __REPORT_RUNTIME__ <\/script>`
+	quoted, _ := json.Marshal(map[string]any{"type": "paragraph", "text": text})
+	quoted = []byte(strings.NewReplacer(`\u003c`, "<", `\u003e`, ">").Replace(string(quoted)))
+	out, err := Render([]byte(`{"sections":[` + string(quoted) + `]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct{ Sections []struct{ Text string } }
+	if err := json.Unmarshal([]byte(slot(out, `id="report-data"`)), &doc); err != nil {
+		t.Fatalf("data slot is not plain JSON: %v", err)
+	}
+	if doc.Sections[0].Text != text {
+		t.Fatalf("got %q, want %q", doc.Sections[0].Text, text)
+	}
+	if strings.Count(strings.ToLower(out), "<script") != strings.Count(out, "</script>") {
+		t.Fatal("report text opened or closed a script element")
+	}
+}
+
 func TestRenderUsesNativeMathMLWithoutKaTeXCSS(t *testing.T) {
-	static, err := RenderWithSourceHref([]byte(`{"sections":[{"type":"paragraph","text":"plain"}]}`), "plain.json")
+	static, err := Render([]byte(`{"sections":[{"type":"paragraph","text":"plain"}]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,7 +182,7 @@ func TestRenderUsesNativeMathMLWithoutKaTeXCSS(t *testing.T) {
 		t.Fatal("static report should not include KaTeX CSS")
 	}
 
-	withMath, err := RenderWithSourceHref([]byte(`{"sections":[{"type":"math","tex":"E=mc^2"}]}`), "math.json")
+	withMath, err := Render([]byte(`{"sections":[{"type":"math","tex":"E=mc^2"}]}`))
 	if err != nil {
 		t.Fatal(err)
 	}

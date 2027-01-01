@@ -66,7 +66,6 @@ export function quadrantToScene(layout) {
     width: layout.width,
     height: layout.height,
     viewBox: `0 0 ${WIDTH} ${HEIGHT}`,
-    style: 'max-width: 100%;',
     role: 'graphics-document document',
     'aria-roledescription': 'quadrant chart',
   }, children)

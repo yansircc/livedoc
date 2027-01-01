@@ -10,7 +10,7 @@ import (
 )
 
 func cmdSkill(args []string) error {
-	outDir := ".claude/skills/llm-report-html"
+	outDir := "dist/skill"
 	stdout := false
 	for i := 0; i < len(args); i++ {
 		a := args[i]

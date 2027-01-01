@@ -1,30 +1,33 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { spawn } from 'node:child_process'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
-export async function withBrowserPage(htmlPath, fn, options = {}) {
+// Profiles live in the (gitignored) work tree so parallel checkouts never share
+// state; Chrome picks a free port and reports it in the profile.
+const workDir = fileURLToPath(new URL('../../../dist/test/', import.meta.url))
+
+export async function withBrowserPage(htmlPath, fn) {
   const chrome = process.env.CHROME_BIN || findChrome()
   if (!chrome) {
     throw new Error('Chrome is required for rendered smoke. Set CHROME_BIN=/path/to/chrome.')
   }
 
-  const portBase = options.portBase || 9400
-  const port = portBase + Math.floor(Math.random() * 400)
-  const userDataDir = mkdtempSync(join(tmpdir(), 'llm-report-html-chrome-'))
+  mkdirSync(workDir, { recursive: true })
+  const userDataDir = mkdtempSync(join(workDir, 'chrome-'))
   const proc = spawn(chrome, [
     '--headless=new',
     '--disable-gpu',
     '--no-first-run',
     '--no-default-browser-check',
-    `--remote-debugging-port=${port}`,
+    '--remote-debugging-port=0',
     `--user-data-dir=${userDataDir}`,
-    `file://${htmlPath}`,
+    pathToFileURL(resolve(htmlPath)).href,
   ], { stdio: 'ignore' })
 
   let ws
   try {
-    const page = await waitForPage(port)
+    const page = await waitForPage(userDataDir)
     ws = new WebSocket(page.webSocketDebuggerUrl)
     await new Promise((resolve, reject) => {
       ws.onopen = resolve
@@ -33,8 +36,10 @@ export async function withBrowserPage(htmlPath, fn, options = {}) {
 
     let seq = 0
     const pending = new Map()
+    const events = []
     ws.onmessage = event => {
       const msg = JSON.parse(event.data)
+      if (msg.method) events.push(msg)
       if (!msg.id || !pending.has(msg.id)) return
       const { resolve, reject } = pending.get(msg.id)
       pending.delete(msg.id)
@@ -47,7 +52,7 @@ export async function withBrowserPage(htmlPath, fn, options = {}) {
     }
 
     await send('Runtime.enable')
-    const result = await fn({ send, sleep })
+    const result = await fn({ send, sleep, events })
     try {
       await send('Browser.close')
     } catch {}
@@ -60,9 +65,10 @@ export async function withBrowserPage(htmlPath, fn, options = {}) {
   }
 }
 
-async function waitForPage(port) {
-  for (let i = 0; i < 50; i++) {
+async function waitForPage(userDataDir) {
+  for (let i = 0; i < 100; i++) {
     try {
+      const port = readFileSync(join(userDataDir, 'DevToolsActivePort'), 'utf8').split('\n')[0]
       const targets = await getJson(port, '/json/list')
       const page = targets.find(target => target.type === 'page')
       if (page) return page

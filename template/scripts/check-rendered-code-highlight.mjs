@@ -36,7 +36,7 @@ try {
       })()`,
     })
     return result.result.value
-  }, { portBase: 9900 })
+  })
 
   const failures = []
   if (smoke.errors.length > 0) failures.push(`report errors: ${smoke.errors.join(' | ')}`)

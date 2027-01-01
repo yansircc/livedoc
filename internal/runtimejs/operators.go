@@ -15,7 +15,8 @@ import (
 )
 
 type Bundle struct {
-	Script    string
+	Script    string         // inline-safe browser script; "" without operators
+	Modules   []ModuleRecord // how to recover each source file from Script
 	Operators map[string]Contract
 }
 
@@ -39,11 +40,9 @@ type cell struct {
 }
 
 type compiledModule struct {
-	Path      string
-	Source    string
-	Script    string
-	Contract  Contract
-	TestCount int
+	Record   ModuleRecord // At is assigned when the browser script is laid out
+	Script   string
+	Contract Contract
 }
 
 var (
@@ -115,23 +114,18 @@ func Compile(rawDocJSON []byte, inputPath string) (Bundle, error) {
 	if err := validateCellExpressions(doc.Cells, contracts); err != nil {
 		return Bundle{}, err
 	}
+	script, records := buildBrowserScript(compiled)
 	return Bundle{
-		Script:    buildBrowserScript(compiled),
+		Script:    script,
+		Modules:   records,
 		Operators: contracts,
 	}, nil
 }
 
 func resolveOperatorPath(baseDir, specPath string) (string, error) {
-	if filepath.IsAbs(specPath) {
-		return "", fmt.Errorf("runtime.operators %q: absolute paths are not allowed", specPath)
-	}
-	clean := filepath.Clean(specPath)
-	if clean == "." || clean == ".." || strings.HasPrefix(clean, ".."+string(filepath.Separator)) {
-		return "", fmt.Errorf("runtime.operators %q: path must stay under the report directory", specPath)
-	}
-	ext := filepath.Ext(clean)
-	if ext != ".js" && ext != ".mjs" {
-		return "", fmt.Errorf("runtime.operators %q: module must end in .js or .mjs", specPath)
+	clean, err := cleanOperatorPath(specPath)
+	if err != nil {
+		return "", err
 	}
 	return filepath.Join(baseDir, clean), nil
 }
@@ -140,10 +134,8 @@ func compileModule(path, source string) (compiledModule, error) {
 	if err := lintSource(path, source); err != nil {
 		return compiledModule{}, err
 	}
-	script, err := transformModule(path, source)
-	if err != nil {
-		return compiledModule{}, err
-	}
+	// Evaluate and test the exact text that ships, not the file it came from.
+	script, patches := embedModule(source)
 	rt := goja.New()
 	installSandbox(rt)
 	if err := rt.Set("defineOperator", func(call goja.FunctionCall) goja.Value {
@@ -155,16 +147,14 @@ func compileModule(path, source string) (compiledModule, error) {
 	if err != nil {
 		return compiledModule{}, fmt.Errorf("runtime.operators %q: module evaluation failed: %w", path, err)
 	}
-	contract, testCount, err := validateOperatorSpec(rt, path, value)
+	contract, err := validateOperatorSpec(rt, path, value)
 	if err != nil {
 		return compiledModule{}, err
 	}
 	return compiledModule{
-		Path:      path,
-		Source:    source,
-		Script:    script,
-		Contract:  contract,
-		TestCount: testCount,
+		Record:   ModuleRecord{Path: path, Len: len(script), SHA256: sourceDigest(source), Patches: patches},
+		Script:   script,
+		Contract: contract,
 	}, nil
 }
 
@@ -185,13 +175,6 @@ func lintSource(path, source string) error {
 	return nil
 }
 
-func transformModule(path, source string) (string, error) {
-	if !defaultExportRE.MatchString(source) {
-		return "", fmt.Errorf("runtime.operators %q: missing export default defineOperator(...)", path)
-	}
-	return defaultExportRE.ReplaceAllString(source, "return defineOperator("), nil
-}
-
 func installSandbox(rt *goja.Runtime) {
 	for _, name := range []string{
 		"fetch", "XMLHttpRequest", "WebSocket", "localStorage", "sessionStorage",
@@ -207,52 +190,52 @@ func installSandbox(rt *goja.Runtime) {
 	})
 }
 
-func validateOperatorSpec(rt *goja.Runtime, path string, value goja.Value) (Contract, int, error) {
+func validateOperatorSpec(rt *goja.Runtime, path string, value goja.Value) (Contract, error) {
 	if goja.IsUndefined(value) || goja.IsNull(value) {
-		return Contract{}, 0, fmt.Errorf("runtime.operators %q: defineOperator must return a spec object", path)
+		return Contract{}, fmt.Errorf("runtime.operators %q: defineOperator must return a spec object", path)
 	}
 	obj := value.ToObject(rt)
 	name, err := requiredString(obj, "name")
 	if err != nil {
-		return Contract{}, 0, fmt.Errorf("runtime.operators %q: %w", path, err)
+		return Contract{}, fmt.Errorf("runtime.operators %q: %w", path, err)
 	}
 	if !operatorNameRE.MatchString(name) {
-		return Contract{}, 0, fmt.Errorf("runtime.operators %q: invalid operator name %q", path, name)
+		return Contract{}, fmt.Errorf("runtime.operators %q: invalid operator name %q", path, name)
 	}
 	args, err := requiredStringSlice(obj, "args")
 	if err != nil {
-		return Contract{}, 0, fmt.Errorf("runtime.operators %q: %w", path, err)
+		return Contract{}, fmt.Errorf("runtime.operators %q: %w", path, err)
 	}
 	for _, typ := range args {
 		if !isRuntimeType(typ) {
-			return Contract{}, 0, fmt.Errorf("runtime.operators %q: unsupported arg type %q", path, typ)
+			return Contract{}, fmt.Errorf("runtime.operators %q: unsupported arg type %q", path, typ)
 		}
 	}
 	returns, err := requiredString(obj, "returns")
 	if err != nil {
-		return Contract{}, 0, fmt.Errorf("runtime.operators %q: %w", path, err)
+		return Contract{}, fmt.Errorf("runtime.operators %q: %w", path, err)
 	}
 	if !isRuntimeType(returns) {
-		return Contract{}, 0, fmt.Errorf("runtime.operators %q: unsupported return type %q", path, returns)
+		return Contract{}, fmt.Errorf("runtime.operators %q: unsupported return type %q", path, returns)
 	}
 	if pure := obj.Get("pure"); pure != nil && !pure.ToBoolean() {
-		return Contract{}, 0, fmt.Errorf("runtime.operators %q: pure must be true", path)
+		return Contract{}, fmt.Errorf("runtime.operators %q: pure must be true", path)
 	}
 	run, ok := goja.AssertFunction(obj.Get("run"))
 	if !ok {
-		return Contract{}, 0, fmt.Errorf("runtime.operators %q: run must be a function", path)
+		return Contract{}, fmt.Errorf("runtime.operators %q: run must be a function", path)
 	}
 	tests, err := requiredTests(obj)
 	if err != nil {
-		return Contract{}, 0, fmt.Errorf("runtime.operators %q: %w", path, err)
+		return Contract{}, fmt.Errorf("runtime.operators %q: %w", path, err)
 	}
 	contract := Contract{Name: name, Args: args, Returns: returns}
 	for index, test := range tests {
 		if err := runOperatorTest(rt, run, contract, index, test); err != nil {
-			return Contract{}, 0, fmt.Errorf("runtime.operators %q: %w", path, err)
+			return Contract{}, fmt.Errorf("runtime.operators %q: %w", path, err)
 		}
 	}
-	return contract, len(tests), nil
+	return contract, nil
 }
 
 func requiredString(obj *goja.Object, key string) (string, error) {
@@ -401,8 +384,9 @@ func inferExprType(expr any, cellTypes map[string]string, contracts map[string]C
 	return normalizeType(contract.Returns), nil
 }
 
-func buildBrowserScript(modules []compiledModule) string {
+func buildBrowserScript(modules []compiledModule) (string, []ModuleRecord) {
 	var b strings.Builder
+	records := make([]ModuleRecord, 0, len(modules))
 	b.WriteString("(function(){\n")
 	b.WriteString("\"use strict\";\n")
 	b.WriteString("const registry=globalThis.LRH_OPERATORS||(globalThis.LRH_OPERATORS=Object.create(null));\n")
@@ -411,11 +395,14 @@ func buildBrowserScript(modules []compiledModule) string {
 		b.WriteString("registry[")
 		b.WriteString(jsonForScript(module.Contract.Name))
 		b.WriteString("]=(function(){\n")
+		record := module.Record
+		record.At = b.Len()
+		records = append(records, record)
 		b.WriteString(module.Script)
 		b.WriteString("\n})().run;\n")
 	}
 	b.WriteString("})();")
-	return b.String()
+	return b.String(), records
 }
 
 func jsonForScript(value string) string {

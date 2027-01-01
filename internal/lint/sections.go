@@ -53,7 +53,16 @@ func (a *analysis) checkArrayBindings(s map[string]interface{}, path string) {
 	for _, f := range []string{"items", "rows", "columns"} {
 		if m, ok := s[f].(map[string]interface{}); ok {
 			if b, ok := m["$bind"].(string); ok {
-				a.requireDeclared(path+"."+f+".$bind", b, `array binding references undeclared cell %q`)
+				if !a.requireDeclared(path+"."+f+".$bind", b, `array binding references undeclared cell %q`) {
+					continue
+				}
+				if typ := a.types[b]; typ != "array" {
+					a.addError(
+						path+"."+f+".$bind",
+						"array-bind-type",
+						fmt.Sprintf("array binding must reference an array cell, got %s cell %q", typ, b),
+					)
+				}
 			}
 		}
 	}

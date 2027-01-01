@@ -53,8 +53,10 @@ func codeHighlightCSS() string {
 .code-block code.ch-chroma .ch-bg {
   background: transparent;
 }
-` + light + `
-@media (prefers-color-scheme: dark) {
+@media print, (prefers-color-scheme: light) {
+` + indentCSS(light) + `
+}
+@media screen and (prefers-color-scheme: dark) {
 ` + indentCSS(dark) + `
 }
 `)

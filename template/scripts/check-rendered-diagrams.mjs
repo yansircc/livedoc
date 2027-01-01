@@ -59,6 +59,8 @@ try {
               quadrantLabelCountMatches: quadrantLabelCountMatches(block),
               blockWidth: br.width,
               svgWidth: sr ? sr.width : 0,
+              naturalWidth: svg ? Number(svg.getAttribute('width')) : 0,
+              scrolls: getComputedStyle(block).overflowX === 'auto',
               svgHeight: sr ? sr.height : 0,
             }
           }),
@@ -87,7 +89,9 @@ function renderedDiagramFailures(smoke) {
   for (const [index, block] of smoke.blocks.entries()) {
     if (!block.hasSvg) failures.push(`diagram ${index} has no svg`)
     if (block.svgWidth <= 0 || block.svgHeight <= 0) failures.push(`diagram ${index} has empty svg geometry`)
-    if (block.svgWidth > block.blockWidth + 1) failures.push(`diagram ${index} overflows block width`)
+    if (block.svgWidth > block.blockWidth + 1 && !block.scrolls) failures.push(`diagram ${index} overflows a block that cannot scroll`)
+    if (block.svgWidth < block.naturalWidth * 0.84) failures.push(`diagram ${index} shrinks below legible size`)
+    if (block.svgWidth > block.naturalWidth + 1) failures.push(`diagram ${index} is upscaled`)
     if (block.labelBackgroundCount > 0) failures.push(`diagram ${index} renders rectangular edge-label backgrounds`)
     if (block.cls.includes('diagram-flow') && !block.isFlowSvg) failures.push(`flow diagram ${index} did not use flow SVG backend`)
     if (block.cls.includes('diagram-sequence') && !block.isSequenceSvg) failures.push(`sequence diagram ${index} did not use sequence SVG backend`)

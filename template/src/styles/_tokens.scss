@@ -18,14 +18,18 @@ $r-lg:   12px;
 $bw:           1px;
 
 // ─── type scale ────────────────────────────────────────────────────────
-$fs-base:  14px;
-$fs-small: 13px;
-$fs-tiny:  11px;
-$fs-h1:    20px;
-$fs-h2:    15px;
-$fs-h3:    14px;
-$fs-h4:    13px;
+// base: prose. small: dense surfaces (tables, callouts). tiny: labels and
+// captions — the floor, nothing readable goes below it.
+$fs-base:  16px;
+$fs-small: 15px;
+$fs-tiny:  13px;
+$fs-h1:    30px;
+$fs-h2:    23px;
+$fs-h3:    19px;
+$fs-h4:    16px;
 
 // ─── content ───────────────────────────────────────────────────────────
 $content-max: 1000px;
+// About 42 Chinese characters per line; tables and diagrams may use full width.
+$measure: 42em;
 $bp-narrow: 640px;

@@ -19,6 +19,10 @@ export function errorNode(message) {
   return node
 }
 
+export function emptyNode() {
+  return el('p', { class: 'report-empty' }, [text('暂无内容')])
+}
+
 export function slug(value) {
   return String(value || '').toLowerCase().replace(/[^\w\u4e00-\u9fa5]+/g, '-').replace(/^-|-$/g, '')
 }

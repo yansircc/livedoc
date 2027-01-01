@@ -17,8 +17,6 @@ figure {
 
   figcaption {
     margin-top: $sp-2;
-    @include code-font;
-    color: var(--md-slate-500);
-    font-size: 10px;
+    @include label;
   }
 }

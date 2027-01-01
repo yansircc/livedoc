@@ -4,9 +4,7 @@
 //   - calculator    cells + JS operator modules + typed expr calls
 //   - filtered-list array binding + section.if + JS operator modules
 //
-// Read these to learn the technique. Do NOT copy their structure for unrelated
-// content (e.g. an essay or comparison) — that produces formulaic output. For
-// open-ended content, follow references/composition.md instead.
+// Read these to learn the technique. For complete reports, see /examples.
 package recipes
 
 import (

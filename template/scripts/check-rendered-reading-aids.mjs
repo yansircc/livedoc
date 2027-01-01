@@ -20,7 +20,7 @@ try {
         return {
           tocLinks: [...document.querySelectorAll('.report-toc a')].map(a => a.textContent),
           sourceHref: sourceLink ? sourceLink.getAttribute('href') : '',
-          sourceTarget: sourceLink ? sourceLink.getAttribute('target') : '',
+          sourceName: sourceLink ? sourceLink.download : '',
           highlighted: !!keyword && keywordColor !== codeColor,
           keywordColor,
           codeColor,
@@ -29,13 +29,13 @@ try {
       })()`,
     })
     return result.result.value
-  }, { portBase: 9800 })
+  })
 
   const failures = []
   if (smoke.errors.length > 0) failures.push(`report errors: ${smoke.errors.join(' | ')}`)
   if (smoke.tocLinks.length < 3) failures.push(`expected TOC links, got ${smoke.tocLinks.length}`)
   if (!smoke.tocLinks.includes('Overview') || !smoke.tocLinks.includes('Implementation')) failures.push('TOC links missing expected headings')
-  if (!smoke.sourceHref.endsWith('.json') || smoke.sourceTarget !== '_blank') failures.push(`source JSON link invalid (href=${smoke.sourceHref || 'missing'}, target=${smoke.sourceTarget || 'missing'})`)
+  if (!smoke.sourceHref.startsWith('blob:') || !smoke.sourceName.endsWith('.json')) failures.push(`source JSON download invalid (href=${smoke.sourceHref || 'missing'}, name=${smoke.sourceName || 'missing'})`)
   if (!smoke.highlighted) failures.push(`code block did not apply Chroma token colors (keyword=${smoke.keywordColor || 'missing'}, code=${smoke.codeColor || 'missing'})`)
   if (failures.length > 0) {
     console.error(`rendered reading-aids smoke failed: ${htmlPath}`)

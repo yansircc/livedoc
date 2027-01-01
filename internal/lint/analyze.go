@@ -8,7 +8,8 @@ import (
 )
 
 type analysis struct {
-	declared   map[string]string
+	declared   map[string]string // cell name → kind
+	types      map[string]string // cell name → value type
 	referenced map[string]bool
 	report     Report
 }
@@ -36,6 +37,7 @@ func Analyze(raw []byte) (Report, error) {
 func newAnalysis(root map[string]interface{}) *analysis {
 	a := &analysis{
 		declared:   make(map[string]string),
+		types:      make(map[string]string),
 		referenced: make(map[string]bool),
 	}
 	for n, raw := range getMap(root, "cells") {
@@ -43,6 +45,7 @@ func newAnalysis(root map[string]interface{}) *analysis {
 		kind, _ := spec["kind"].(string)
 		if kind != "" {
 			a.declared[n] = kind
+			a.types[n], _ = spec["type"].(string)
 		}
 	}
 	return a

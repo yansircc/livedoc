@@ -20,8 +20,7 @@ details[open] {
 }
 
 summary {
-  @include code-font;
-  font-size: 12px;
+  font-size: $fs-small;
   font-weight: 500;
   cursor: pointer;
   padding: 8px 14px;

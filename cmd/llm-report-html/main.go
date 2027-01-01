@@ -5,7 +5,7 @@ import (
 	"os"
 )
 
-const version = "v0.12.0"
+const version = "v0.13.0"
 
 type exitCodeError struct {
 	code int
@@ -63,14 +63,28 @@ USAGE
   llm-report-html <command> [args]
 
 COMMANDS
-  render   <doc.json> [--target html|json] [-o out] [--stdout] [--no-open]
-                                       html (default): writes to /tmp + sibling
-                                       .json source, then opens in the browser.
+  render   <doc.json> [--target html|json] [-o out] [--source-json path]
+           [--stdout] [--no-open]
+                                       html (default): writes one HTML file and
+                                       opens it. Without -o it goes to a new,
+                                       uniquely named temp file.
+                                       The report carries its own source, so a
+                                       file input writes no JSON. Piped input
+                                       also saves <out>.json, as a new file only:
+                                       if it exists, render fails and writes
+                                       nothing. --source-json names the source
+                                       file yourself (replaces it if present).
                                        json: prints to stdout (use -o for file).
-                                       --stdout: pipe any target to stdout.
+                                       --stdout: pipe any target to stdout;
+                                       writes no files unless --source-json.
   validate <doc.json>                 schema + semantic validation + warnings
   extract  <report.html> [-o doc.json]
-                                       pull JSON source out of a rendered HTML
+                                       pull the JSON source out of a report; a
+                                       note on stderr says if modules are missing
+  extract  <report.html> --with-runtime -o <project-dir>
+                                       restore report.json plus every operator
+                                       module at its relative path; the directory
+                                       must be new or empty
   schema   [--catalog | --example <s> | --examples | --operators | --json]
                                        inspect the schema
   recipe   list | recipe show <name>   vetted case studies
@@ -80,15 +94,12 @@ COMMANDS
   help     | -h | --help               this message
 
   Stdin works on render/validate/extract when path is omitted.
-  Sibling .json next to the rendered .html is the canonical source — edit it
-  and re-render rather than hand-editing the HTML.
+  To change a report: extract, edit the JSON, render. Never edit the HTML.
 
 AGENT GUIDE
-  This binary is the engine; the skill is the interface. After build:
-    .claude/skills/llm-report-html/SKILL.md
-  contains workflow + references for any compatible Agent (Claude Code,
-  Cursor, Codex, Gemini CLI, …). Install globally with:
-    ln -s "$PWD/.claude/skills/llm-report-html" ~/.claude/skills/
+  ` + "`make`" + ` builds a self-contained skill in dist/skill (SKILL.md, references,
+  examples, and this binary). Install it with:
+    ln -s "$PWD/dist/skill" ~/.claude/skills/llm-report-html
 
   Or browse the schema directly: ` + "`llm-report-html schema --catalog`" + `
 `

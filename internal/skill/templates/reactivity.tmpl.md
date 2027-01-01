@@ -7,8 +7,8 @@ The top-level `cells` map turns a static report into a small interactive widget.
 - **`cells.<name>` input** — user-editable cell. The user can type / pick / toggle this. Types: `number` / `text` / `boolean` / `select`.
 - **`cells.<name>` computed** — derived cell. Its `expr` is typed IR: `{ "value": ... }`, `{ "cell": "name" }`, or `{ "call": "operator", "args": [...] }`.
 - **`runtime.operators`** — relative paths to pure JS modules that export `defineOperator({ name, args, returns, pure, tests, run })`.
-- **`{"$bind": "<name>"}`** — read a cell anywhere a value is expected (`stat.value`, `list.items`, `table.rows`, `image.src`, `details.open`, …).
-- **`"…{$bind:name}…"`** — embed a cell value inside any text field (paragraph, callout, heading, summary, …).
+- **`{"$bind": "<name>"}`** — read a cell anywhere a value is expected (`stat.value`, `list.items`, `table.rows`, `image.src`, …).
+- **`"…{$bind:name}…"`** — embed a cell value inside the text of a content surface (paragraph, callout, heading, list item, …). Container labels (`details.summary`, `tabs` labels, `aside.title`) and the document title are static.
 - **`"if": <bool | {"$bind":"name"}>`** — conditionally render any section.
 
 Cells live in **one global namespace per document**. Two interactive widgets in one report share the same cell space.
@@ -39,9 +39,9 @@ Cells live in **one global namespace per document**. Two interactive widgets in 
 | Field | Binding form | Example |
 |---|---|---|
 | `stat.value` | `{$bind}` | `"value": {"$bind": "tax"}` |
-| Any text field | inline template | `"text": "Total: {$bind:total}"` |
-| `list.items` / `table.rows` / `timeline.items` / etc. | whole-array `{$bind}` | `"items": {"$bind": "filtered"}` |
-| `details.open` / `list.ordered` (booleans) | `{$bind}` | `"open": {"$bind": "expandAll"}` |
+| Text of any content surface | inline template | `"text": "Total: {$bind:total}"` |
+| `list.items`, `table.rows`, `table.columns`, `timeline.items`, `definition.items`, `faq.items` | whole-array `{$bind}` | `"items": {"$bind": "filtered"}` |
+| `list.ordered` | `{$bind}` | `"ordered": {"$bind": "ranked"}` |
 | `section.if` | `{$bind}` to any cell (truthy → render) | `"if": {"$bind": "showAdvanced"}` |
 | `input.bind` | special — names an input cell to wire to | `"bind": "income"` |
 
@@ -76,6 +76,18 @@ Put array logic in an operator module and bind the computed array.
   }
 }
 ```
+
+The cell must have type `array`, and each item has the same shape as in static JSON:
+
+| Field | Item |
+|---|---|
+| `list.items` | text, or `{text, children}` with nested items |
+| `table.rows` | array of text / number / boolean / null |
+| `timeline.items` | `{date, text}` |
+| `definition.items` | `{term, def}` |
+| `faq.items` | `{q, a}` |
+
+Bound values are always shown as plain text: Markdown and HTML in them appear literally. An empty array shows 「暂无内容」, and a table keeps its header. An item of the wrong shape shows an error in place of the surface.
 
 ## Composition limits (by design)
 

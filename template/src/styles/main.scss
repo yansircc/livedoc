@@ -31,3 +31,6 @@
 @use 'layouts/tabs';
 @use 'layouts/columns';
 @use 'layouts/aside';
+
+// Last: print overrides screen rules of equal specificity.
+@use 'print';

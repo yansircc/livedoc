@@ -3,10 +3,17 @@
 
 // Borderless table: only the header carries an underline. Body rows are
 // separated by padding alone; hover gives a soft tint for scan tracking.
+.table-scroll {
+  overflow-x: auto;
+  margin: $sp-5 0;
+
+  &:focus-visible { @include focus-ring; }
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
-  margin: $sp-5 0;
+  line-height: 1.6;
   font-size: $fs-small;
 }
 
@@ -14,17 +21,16 @@ th, td {
   padding: 10px 14px;
   text-align: left;
   vertical-align: top;
+  // Columns keep a readable width; a table with more of them scrolls.
+  min-width: 7em;
 }
 
 th {
-  @include code-font;
-  font-size: 10px;
+  font-size: $fs-tiny;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--md-slate-500);
+  color: var(--md-slate-600);
   background: transparent;
-  border-bottom: $bw solid var(--md-slate-200);
+  border-bottom: $bw solid var(--md-slate-300);
 }
 
 tbody tr:hover { background: var(--md-hover); }

@@ -1,7 +1,7 @@
 @use '../tokens' as *;
 
 .diagram-block {
-  margin: $sp-8 0;
+  margin: $sp-6 0;
   text-align: center;
   border: $bw solid var(--diagram-border);
   border-radius: $r-md;
@@ -17,8 +17,11 @@
   }
 
   svg {
-    // Do not override the computed SVG max-width or narrow diagrams upscale.
-    max-width: 100%;
+    // Fit the block, never upscale, and stop shrinking while labels are still
+    // legible; past that point the block scrolls.
+    width: 100%;
+    max-width: var(--natural-width);
+    min-width: calc(var(--natural-width) * 0.85);
     height: auto;
     display: block;
     margin: 0 auto;

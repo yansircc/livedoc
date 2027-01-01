@@ -1,0 +1,247 @@
+{
+  "title": "版式回归",
+  "subtitle": "合成内容",
+  "sections": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "正文"
+    },
+    {
+      "type": "paragraph",
+      "text": "这是一段用于检查行宽的合成正文。这是一段用于检查行宽的合成正文。这是一段用于检查行宽的合成正文。这是一段用于检查行宽的合成正文。这是一段用于检查行宽的合成正文。这是一段用于检查行宽的合成正文。这是一段用于检查行宽的合成正文。这是一段用于检查行宽的合成正文。这是一段用于检查行宽的合成正文。这是一段用于检查行宽的合成正文。这是一段用于检查行宽的合成正文。这是一段用于检查行宽的合成正文。"
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "三级标题"
+    },
+    {
+      "type": "paragraph",
+      "text": "`code` 与 [页内链接](#藏在标签页里)。"
+    },
+    {
+      "type": "table",
+      "columns": [
+        "指标1",
+        "指标2",
+        "指标3",
+        "指标4",
+        "指标5",
+        "指标6",
+        "指标7",
+        "指标8",
+        "指标9",
+        "指标10",
+        "指标11",
+        "指标12"
+      ],
+      "rows": [
+        [
+          "较长的单元格内容",
+          "较长的单元格内容",
+          "较长的单元格内容",
+          "较长的单元格内容",
+          "较长的单元格内容",
+          "较长的单元格内容",
+          "较长的单元格内容",
+          "较长的单元格内容",
+          "较长的单元格内容",
+          "较长的单元格内容",
+          "较长的单元格内容",
+          "较长的单元格内容"
+        ]
+      ]
+    },
+    {
+      "type": "diagram",
+      "kind": "flow",
+      "direction": "LR",
+      "nodes": [
+        {
+          "id": "n1",
+          "label": "第 1 个处理步骤"
+        },
+        {
+          "id": "n2",
+          "label": "第 2 个处理步骤"
+        },
+        {
+          "id": "n3",
+          "label": "第 3 个处理步骤"
+        },
+        {
+          "id": "n4",
+          "label": "第 4 个处理步骤"
+        },
+        {
+          "id": "n5",
+          "label": "第 5 个处理步骤"
+        },
+        {
+          "id": "n6",
+          "label": "第 6 个处理步骤"
+        },
+        {
+          "id": "n7",
+          "label": "第 7 个处理步骤"
+        },
+        {
+          "id": "n8",
+          "label": "第 8 个处理步骤"
+        },
+        {
+          "id": "n9",
+          "label": "第 9 个处理步骤"
+        },
+        {
+          "id": "n10",
+          "label": "第 10 个处理步骤"
+        },
+        {
+          "id": "n11",
+          "label": "第 11 个处理步骤"
+        },
+        {
+          "id": "n12",
+          "label": "第 12 个处理步骤"
+        }
+      ],
+      "edges": [
+        {
+          "from": "n1",
+          "to": "n2"
+        },
+        {
+          "from": "n2",
+          "to": "n3"
+        },
+        {
+          "from": "n3",
+          "to": "n4"
+        },
+        {
+          "from": "n4",
+          "to": "n5"
+        },
+        {
+          "from": "n5",
+          "to": "n6"
+        },
+        {
+          "from": "n6",
+          "to": "n7"
+        },
+        {
+          "from": "n7",
+          "to": "n8"
+        },
+        {
+          "from": "n8",
+          "to": "n9"
+        },
+        {
+          "from": "n9",
+          "to": "n10"
+        },
+        {
+          "from": "n10",
+          "to": "n11"
+        },
+        {
+          "from": "n11",
+          "to": "n12"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "go",
+      "code": "var veryLong = \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\""
+    },
+    {
+      "type": "tabs",
+      "items": [
+        {
+          "label": "甲",
+          "sections": [
+            {
+              "type": "paragraph",
+              "text": "甲内容"
+            }
+          ]
+        },
+        {
+          "label": "乙",
+          "sections": [
+            {
+              "type": "details",
+              "summary": "折叠",
+              "sections": [
+                {
+                  "type": "heading",
+                  "level": 3,
+                  "text": "藏在标签页里"
+                },
+                {
+                  "type": "paragraph",
+                  "text": "深处内容"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "faq",
+      "items": [
+        {
+          "q": "问",
+          "a": "答案内容"
+        }
+      ]
+    },
+    {
+      "type": "timeline",
+      "items": [
+        {
+          "date": "2026 年 12 月",
+          "text": "事件"
+        }
+      ]
+    },
+    {
+      "type": "definition",
+      "items": [
+        {
+          "term": "一个比较长的术语名称",
+          "def": "定义"
+        }
+      ]
+    },
+    {
+      "type": "columns",
+      "items": [
+        {
+          "sections": [
+            {
+              "type": "stat",
+              "label": "标签",
+              "value": "1,234"
+            }
+          ]
+        },
+        {
+          "sections": [
+            {
+              "type": "stat",
+              "label": "标签",
+              "value": "5,678"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
